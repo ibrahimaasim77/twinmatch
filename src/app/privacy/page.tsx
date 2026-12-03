@@ -9,6 +9,7 @@ const sections: [string, React.ReactNode][] = [
     (country, nearest city, age, star sign, listening time, join date, the artists and genre you share), a display
     name, and the contact handle you choose.
   </>],
+  ["Screenshots", <>If you use &quot;Upload screenshots&quot;, they&apos;re read on your own device to fill in the form. The images are never uploaded or stored.</>],
   ["Why", <>Only to find the one person whose card matches yours. We don&apos;t sell or share your data, run ads, or use it for anything else.</>],
   ["Who sees what", <>
     Nobody can browse profiles. Your name, contact handle and city are shown <strong>only</strong> to someone whose card

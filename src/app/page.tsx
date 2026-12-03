@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import ChromeHeart from "@/components/ChromeHeart";
 import Landmass from "@/components/Landmass";
 import { Reveal, ScrollProgress, NextButton, Ripples } from "@/components/Story";
+import ScanUpload from "@/components/ScanUpload";
 import {
   SIGNS, LISTEN_TIMES, MONTHS, JOIN_YEARS, countryOptions,
   emptyCard, toStored, fromStored, type Card,
@@ -354,6 +355,10 @@ function Dashboard({ session }: { session: Session }) {
       {hasProfile && matches.length === 0 && !newMatch && <Waiting />}
 
       <form onSubmit={save} className="space-y-6">
+        <ScanUpload countries={countries} onResult={(t, sh) => {
+          setTwin((prev) => ({ ...prev, ...t }));
+          setShared((prev) => ({ ...prev, ...sh }));
+        }} />
         <CardForm title="Your card says" subtitle="Copy it straight from your Audio Twin screen."
           card={twin} onChange={setTwin} countries={countries} />
         <SharedForm shared={shared} onChange={setShared} />
