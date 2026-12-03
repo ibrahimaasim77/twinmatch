@@ -1,5 +1,5 @@
--- TwinMatch schema. Paste into Supabase → SQL Editor → Run.
--- (Safe to re-run while there's no real data: it rebuilds the tables.)
+-- TwinMatch initial schema. Applied automatically by Supabase's GitHub integration.
+-- Future changes go in NEW migration files, never by editing this one.
 --
 -- How matching works: each person stores
 --   me   = their own facts            (country, city, age, sign, listens, joined)
@@ -9,9 +9,6 @@
 -- A and B are a match when their shared screens are identical AND
 -- A.twin describes B.me AND B.twin describes A.me (core keys, both directions).
 -- City is shown but not required: the card only says "close to <city>".
-
-drop table if exists public.matches cascade;
-drop table if exists public.profiles cascade;
 
 create table public.profiles (
   user_id      uuid primary key references auth.users(id) on delete cascade,
