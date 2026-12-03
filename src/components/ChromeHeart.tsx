@@ -19,7 +19,7 @@ export default function ChromeHeart({ className = "" }: { className?: string }) 
 
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       el.appendChild(renderer.domElement);
 
@@ -65,7 +65,7 @@ export default function ChromeHeart({ className = "" }: { className?: string }) 
 
       const mat = new THREE.MeshPhysicalMaterial({
         color: 0xffffff, metalness: 1, roughness: 0.14, envMapIntensity: 1.6,
-        iridescence: 1, iridescenceIOR: 2.0, iridescenceThicknessRange: [250, 1100],
+        iridescence: 1, iridescenceIOR: 2.0, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 1100,
         clearcoat: 1, clearcoatRoughness: 0.15,
       });
       const heart = new THREE.Mesh(geo, mat);
@@ -102,7 +102,7 @@ export default function ChromeHeart({ className = "" }: { className?: string }) 
         if (!visible) return;
         const t = (performance.now() - t0) / 1000;
         const scroll = window.scrollY / window.innerHeight;
-        heart.rotation.y = Math.sin((reduced ? 0 : t * 0.5)) * 0.75 + scroll * 1.2;
+        heart.rotation.y = Math.sin((reduced ? 0 : t * 0.5)) * 0.75 + Math.min(scroll, 1) * 0.6;
         heart.rotation.x = -0.25 + Math.sin(t * 0.6) * (reduced ? 0 : 0.08);
         heart.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.12;
         renderer.render(scene, camera);
