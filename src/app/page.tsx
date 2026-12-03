@@ -44,11 +44,11 @@ export default function Home() {
     <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-16">
       <header className="mb-14 flex flex-col items-center text-center">
         <TwinRing />
-        <p className="display mt-10 text-lg font-semibold md:text-xl">Your audio twin is out there.</p>
+        <p className="display mt-10 text-lg font-semibold md:text-xl">Okay, breathe.</p>
         <h1 className="display mt-3 text-5xl font-extrabold leading-[0.95] md:text-7xl">
-          Now go<br />find them.
+          Your twin is<br />real. Go find them.
         </h1>
-        <p className="mt-6 max-w-md text-lime/70">
+        <p className="mt-6 max-w-md text-lg text-lime/80">
           Your recap gave you a soulmate and no way to say hi. Drop in what your card says.
           When your twin does the same, you both get the ping.
         </p>

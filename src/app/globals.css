@@ -27,6 +27,14 @@ body::after {
 .aurora .a { width: 45vmax; height: 45vmax; background: #3a7d2c; left: -5%; top: 55%; }
 .aurora .b { width: 35vmax; height: 35vmax; background: #ff7a6b; right: 0; top: 10%; opacity: .25; animation-delay: -6s; }
 .aurora .c { width: 40vmax; height: 40vmax; background: #5fe3d0; left: 30%; bottom: -15%; opacity: .25; animation-delay: -12s; }
+/* warm brown → olive haze band through the middle */
+.aurora .d { width: 90vmax; height: 22vmax; left: 5%; top: 38%; background: linear-gradient(90deg, #5a3a22, #6b4a2a, #4f5a22); opacity: .35; animation-delay: -3s; }
+.landmass {
+  position: fixed; left: 0; right: 0; bottom: -4vh; width: 100%; height: 55vh;
+  z-index: 0; pointer-events: none; opacity: .55;
+  animation: float 14s ease-in-out infinite alternate;
+}
+@keyframes float { to { transform: translateY(-2vh) scale(1.03); } }
 @keyframes drift { to { transform: translate(6vmax, -8vmax) scale(1.15); } }
 
 /* The glowing twin ring */
@@ -72,5 +80,5 @@ select.input option { background: #1b1b1b; }
 .btn:disabled { opacity: .5; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora span, .ring, .ring > div { animation: none; }
+  .aurora span, .ring, .ring > div, .landmass { animation: none; }
 }
