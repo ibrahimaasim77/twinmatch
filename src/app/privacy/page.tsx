@@ -5,11 +5,12 @@ export const metadata: Metadata = { title: "Privacy · TwinMatch" };
 
 const sections: [string, React.ReactNode][] = [
   ["What we collect", <>
-    Your email (to sign you in), the details you copy from your Audio Twin card, the same details about yourself
+    No email or sign-up. We store the details you copy from your Audio Twin card, the same details about yourself
     (country, nearest city, age, star sign, listening time, join date, the artists and genre you share), a display
     name, and the contact handle you choose.
   </>],
   ["Screenshots", <>If you use &quot;Upload screenshots&quot;, they&apos;re read on your own device to fill in the form. The images are never uploaded or stored.</>],
+  ["Your account", <>When you save your card we create an anonymous account tied to this browser, so you can come back and check for your twin. Clearing your browser data or switching browsers means starting over.</>],
   ["Why", <>Only to find the one person whose card matches yours. We don&apos;t sell or share your data, run ads, or use it for anything else.</>],
   ["Who sees what", <>
     Nobody can browse profiles. Your name, contact handle and city are shown <strong>only</strong> to someone whose card
@@ -19,7 +20,7 @@ const sections: [string, React.ReactNode][] = [
   ["Visit stats", <>We count page visits with Vercel Web Analytics, which doesn&apos;t use cookies or follow you around other sites.</>],
   ["Report & block", <>If a match makes you uncomfortable, use &quot;Report &amp; block&quot;. They disappear from your matches and can never match with you again.</>],
   ["Deleting your data", <>
-    Sign in and tap &quot;Delete my profile&quot; at the bottom of the page. It permanently removes your account, card,
+    On the same browser you used, tap &quot;Delete my profile&quot; at the bottom of the page. It permanently removes your account, card,
     contact info and matches straight away.
   </>],
   ["Age", <>TwinMatch is for people 18 and over.</>],

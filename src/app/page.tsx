@@ -45,7 +45,7 @@ export default function Home() {
       <ScrollProgress />
       {session && matchCount > 0 && (
         <button onClick={() => document.getElementById("p4")?.scrollIntoView({ behavior: "smooth" })}
-          className="btn fixed left-1/2 top-5 z-40 -translate-x-1/2 shadow-lg">
+          className="btn fixed left-1/2 top-5 z-40 -translate-x-1/2 whitespace-nowrap shadow-lg">
           You found your twin →
         </button>
       )}
@@ -104,10 +104,10 @@ export default function Home() {
         <div className="mt-[18vh] w-full max-w-3xl">
           <Reveal>
             <h2 className="headline mb-3 text-[2.4rem] md:text-6xl">Find your twin</h2>
-            <p className="mb-10 text-lg text-lime/80">Takes two minutes. Have your recap open.</p>
+            <p className="mb-10 text-lg text-lime/80">No sign-up. Drop your screenshots, check the details, done.</p>
           </Reveal>
           <Reveal delay={150}>
-            <div className="text-left">{!ready ? null : session ? <Dashboard session={session} /> : <SignIn />}</div>
+            <div className="text-left">{!ready ? null : <Dashboard session={session} />}</div>
           </Reveal>
         </div>
         <footer className="mt-20 pb-10 text-center text-xs text-lime/40">
@@ -120,10 +120,7 @@ export default function Home() {
   );
 }
 
-// The code box only works once sign-in emails include the code (needs custom SMTP, see supabase/config.jsonc).
-const EMAIL_CODE = process.env.NEXT_PUBLIC_EMAIL_CODE === "1";
-
-// TikTok / Instagram / Facebook in-app browsers: the emailed link opens in Safari/Chrome instead.
+// TikTok / Instagram / Facebook in-app browsers may not keep your card saved between visits.
 function useInAppBrowser() {
   const [inApp, setInApp] = useState(false);
   useEffect(() => {
@@ -132,80 +129,6 @@ function useInAppBrowser() {
     return () => cancelAnimationFrame(id);
   }, []);
   return inApp;
-}
-
-function SignIn() {
-  const inApp = useInAppBrowser();
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(), options: { emailRedirectTo: window.location.origin },
-    });
-    setBusy(false);
-    if (error) setError(error.message); else setSent(true);
-  }
-
-  // Typing the code keeps people in the same browser (e.g. TikTok's in-app browser),
-  // where tapping the emailed link would open Safari instead.
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
-    setBusy(false);
-    if (error) setError("That code didn't work. Check it, or send a new one.");
-  }
-
-  if (sent && !EMAIL_CODE)
-    return (
-      <div className="glass mx-auto max-w-lg p-8 text-center">
-        <p className="display text-2xl font-extrabold">Check your inbox.</p>
-        <p className="mt-2 text-lime/70">We sent a sign-in link to {email}. Open it on this device.</p>
-        <button type="button" onClick={() => setSent(false)} className="mt-4 text-xs text-lime/50 underline">
-          Use a different email
-        </button>
-      </div>
-    );
-
-  if (sent)
-    return (
-      <form onSubmit={verify} className="glass mx-auto max-w-lg p-6 text-center">
-        <p className="display text-2xl font-extrabold">Check your inbox.</p>
-        <p className="mt-2 text-lime/70">We sent a code to {email}. Type it here, or tap the link in the email.</p>
-        <input inputMode="numeric" autoComplete="one-time-code" required value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
-          placeholder="12345678" className="input mt-5 text-center text-2xl tracking-[0.3em]" />
-        <button className="btn mt-4 w-full" disabled={busy || code.length < 6}>{busy ? "Checking…" : "Sign in"}</button>
-        {error && <p className="mt-3 text-sm text-coral">{error}</p>}
-        <button type="button" onClick={() => { setSent(false); setCode(""); setError(""); }}
-          className="mt-4 text-xs text-lime/50 underline">Use a different email / send a new code</button>
-      </form>
-    );
-
-  return (
-    <div className="mx-auto max-w-lg">
-    {inApp && !EMAIL_CODE && (
-      <p className="mb-4 rounded-2xl bg-teal/15 p-4 text-center text-sm text-teal">
-        Opened from TikTok or Instagram? Tap <strong>•••</strong> and choose <strong>Open in browser</strong> first,
-        so the sign-in link brings you back here.
-      </p>
-    )}
-    <form onSubmit={sendCode} className="glass flex flex-col gap-3 p-6 sm:flex-row">
-      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-        placeholder="your email" className="input flex-1" />
-      <button className="btn" disabled={busy}>{busy ? "Sending…" : "Start"}</button>
-      {error && <p className="text-sm text-coral">{error}</p>}
-    </form>
-    </div>
-  );
 }
 
 function CardForm({ title, subtitle, card, onChange, self, countries }: {
@@ -263,8 +186,9 @@ function CardForm({ title, subtitle, card, onChange, self, countries }: {
   );
 }
 
-function Dashboard({ session }: { session: Session }) {
-  const userId = session.user.id;
+function Dashboard({ session }: { session: Session | null }) {
+  const userId = session?.user.id;
+  const inApp = useInAppBrowser();
   const countries = useMemo(() => countryOptions(), []);
   const countryName = useCallback(
     (code: string) => countries.find((c) => c.code === code)?.name ?? code, [countries]);
@@ -286,6 +210,7 @@ function Dashboard({ session }: { session: Session }) {
   }, []);
 
   useEffect(() => {
+    if (!userId) return; // first-time visitor: nothing saved yet
     supabase.from("profiles").select("display_name, contact, me, twin, shared").eq("user_id", userId).maybeSingle()
       .then(({ data }) => {
         if (!data) return;
@@ -312,8 +237,18 @@ function Dashboard({ session }: { session: Session }) {
     if (Number(me.age) < 18) return setStatus("TwinMatch is 18+ only.");
     setSaving(true);
     setStatus("");
+    // No sign-up: the first save creates an anonymous account tied to this browser.
+    let uid = userId;
+    if (!uid) {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error || !data.user) {
+        setSaving(false);
+        return setStatus("Couldn't save right now. Try again in a minute.");
+      }
+      uid = data.user.id;
+    }
     const { error } = await supabase.from("profiles").upsert({
-      user_id: userId,
+      user_id: uid,
       display_name: displayName.trim(),
       contact: contact.trim(),
       me: toStored(me),
@@ -342,7 +277,7 @@ function Dashboard({ session }: { session: Session }) {
               <li key={m.match_id} className="rounded-2xl bg-black/40 p-5">
                 <p className="display text-2xl font-extrabold">{m.display_name}</p>
                 <p className="text-lime/60">
-                  {m.city ? `${m.city}, ` : ""}{countryName(m.country)} · {Math.round(m.score * 100)}% match
+                  {m.city ? `${m.city}, ` : ""}{countryName(m.country)} · Confirmed twin
                 </p>
                 <p className="mt-3 font-semibold text-white">Say hi → {m.contact}</p>
                 <ReportButton matchId={m.match_id} onDone={loadMatches} />
@@ -352,6 +287,12 @@ function Dashboard({ session }: { session: Session }) {
         </section>
       )}
 
+      {inApp && (
+        <p className="rounded-2xl bg-teal/15 p-4 text-center text-sm text-teal">
+          Opened from TikTok or Instagram? Tap <strong>•••</strong> and choose <strong>Open in browser</strong> first,
+          so your card is still here when you come back to check for your twin.
+        </p>
+      )}
       {hasProfile && matches.length === 0 && !newMatch && <Waiting />}
 
       <form onSubmit={save} className="space-y-6">
@@ -384,8 +325,12 @@ function Dashboard({ session }: { session: Session }) {
       </form>
 
       <div className="flex flex-col items-center gap-3 text-center">
-        <button onClick={() => supabase.auth.signOut()} className="text-sm text-lime/40 underline">Sign out</button>
-        <DeleteAccount />
+        {hasProfile && (
+          <p className="max-w-sm text-xs text-lime/40">
+            Your card is saved in this browser. Come back on the same phone and browser to check for your twin.
+          </p>
+        )}
+        {hasProfile && <DeleteAccount />}
       </div>
     </div>
   );
@@ -456,6 +401,7 @@ function DeleteAccount() {
     const { error } = await supabase.rpc("delete_my_account");
     if (error) { setBusy(false); return setError("Couldn't delete. Try again."); }
     await supabase.auth.signOut();
+    window.location.reload();
   }
   if (!confirming)
     return <button onClick={() => setConfirming(true)} className="text-xs text-lime/30 underline">Delete my profile</button>;
