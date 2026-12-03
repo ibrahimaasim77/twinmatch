@@ -23,7 +23,7 @@ body::after {
 
 /* Drifting aurora blobs */
 .aurora { position: fixed; inset: -20%; z-index: 0; pointer-events: none; filter: blur(60px); transform: translateZ(0); }
-.aurora span { position: absolute; border-radius: 9999px; opacity: .22; animation: drift 18s ease-in-out infinite alternate; will-change: transform; }
+.aurora span { position: absolute; border-radius: 9999px; opacity: .22; }
 .aurora .a { width: 45vmax; height: 45vmax; background: #3a7d2c; left: -5%; top: 55%; }
 .aurora .b { width: 35vmax; height: 35vmax; background: #ff7a6b; right: 0; top: 10%; opacity: .08; animation-delay: -6s; }
 .aurora .c { width: 40vmax; height: 40vmax; background: #5fe3d0; left: 30%; bottom: -15%; opacity: .08; animation-delay: -12s; }
@@ -34,7 +34,6 @@ body::after {
   z-index: 0; pointer-events: none; opacity: .8; overflow: visible;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%); mask-image: linear-gradient(to bottom, transparent, #000 35%);
 }
-@keyframes drift { to { transform: translate(6vmax, -8vmax) scale(1.15); } }
 
 .display { font-family: var(--font-display), system-ui, sans-serif; letter-spacing: -0.02em; }
 
@@ -113,7 +112,8 @@ select.input option { background: #1b1b1b; }
   background: rgba(255,255,255,.14); transition: transform .2s ease, background .2s ease; }
 .next-btn:hover .next-circle { transform: translateY(3px); background: rgba(255,255,255,.24); }
 
-.heart3d { width: min(60vw, 280px); aspect-ratio: 1; }
+.heart3d { position: relative; width: min(60vw, 280px); height: min(60vw, 280px); overflow: hidden; contain: strict; }
+.heart3d canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }

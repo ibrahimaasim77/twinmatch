@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-// A slowly turning iridescent chrome heart. Rotation also follows page scroll a little.
+// A gently swaying iridescent chrome heart.
 // Loaded lazily, paused when off-screen, static when the user prefers reduced motion.
 export default function ChromeHeart({ className = "" }: { className?: string }) {
   const mount = useRef<HTMLDivElement>(null);
@@ -82,7 +82,8 @@ export default function ChromeHeart({ className = "" }: { className?: string }) 
       }
 
       const resize = () => {
-        const { width, height } = el.getBoundingClientRect();
+        const width = el.clientWidth, height = el.clientHeight;
+        if (!width || !height) return;
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
@@ -101,8 +102,7 @@ export default function ChromeHeart({ className = "" }: { className?: string }) 
         raf = requestAnimationFrame(tick);
         if (!visible) return;
         const t = (performance.now() - t0) / 1000;
-        const scroll = window.scrollY / window.innerHeight;
-        heart.rotation.y = Math.sin((reduced ? 0 : t * 0.5)) * 0.75 + Math.min(scroll, 1) * 0.6;
+        heart.rotation.y = reduced ? 0 : Math.sin(t * 0.5) * 0.6;
         heart.rotation.x = -0.25 + Math.sin(t * 0.6) * (reduced ? 0 : 0.08);
         heart.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.12;
         renderer.render(scene, camera);
