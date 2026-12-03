@@ -2,7 +2,7 @@
 // Organic edges come from an SVG turbulence displacement; colors bleed teal → lilac → coral → green.
 export default function Landmass() {
   return (
-    <svg className="landmass" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden>
+    <svg className="landmass" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax meet" aria-hidden>
       <defs>
         <filter id="melt" x="-20%" y="-20%" width="140%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="7" />

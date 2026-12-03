@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import ChromeHeart from "@/components/ChromeHeart";
+import Landmass from "@/components/Landmass";
+import { Reveal, ScrollProgress, NextButton, Ripples } from "@/components/Story";
 import {
   SIGNS, LISTEN_TIMES, MONTHS, JOIN_YEARS, countryOptions,
   emptyCard, toStored, fromStored, type Card,
@@ -13,20 +16,6 @@ type Match = {
   match_id: number; score: number; matched_at: string;
   display_name: string; contact: string; city: string; country: string;
 };
-
-function TwinRing({ size = "9rem" }: { size?: string }) {
-  return (
-    <div className="ring" style={{ width: size, height: size }}>
-      <div className="flex h-full w-full items-center justify-center rounded-full bg-ink">
-        <svg viewBox="0 0 100 60" className="w-2/3" aria-hidden>
-          <circle cx="36" cy="30" r="22" fill="none" stroke="#d4f56a" strokeWidth="3" />
-          <circle cx="64" cy="30" r="22" fill="none" stroke="#a99cff" strokeWidth="3" />
-          <path d="M43 30 Q50 18 57 30 Q50 42 43 30" fill="#5fe3d0" opacity=".8" />
-        </svg>
-      </div>
-    </div>
-  );
-}
 
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
@@ -40,29 +29,77 @@ export default function Home() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  const searching = count ?? 0;
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-16">
-      <header className="mb-14 flex flex-col items-center text-center">
-        <TwinRing />
-        <p className="display mt-10 text-lg font-semibold md:text-xl">Okay, breathe.</p>
-        <h1 className="display mt-3 text-5xl font-extrabold leading-[0.95] md:text-7xl">
-          Your twin is<br />real. Go find them.
-        </h1>
-        <p className="mt-6 max-w-md text-lg text-lime/80">
-          Your recap gave you a soulmate and no way to say hi. Drop in what your card says.
-          When your twin does the same, you both get the ping.
-        </p>
-        {count !== null && count > 0 && (
-          <p className="display mt-6 text-sm font-semibold text-teal">{count.toLocaleString()} people searching</p>
-        )}
-      </header>
+    <main>
+      <ScrollProgress />
 
-      {!ready ? null : session ? <Dashboard session={session} /> : <SignIn />}
+      {/* 1 — hero */}
+      <section className="panel" style={{ ["--accent" as string]: "#d4f56a" }}>
+        <Landmass />
+        <Reveal><ChromeHeart className="heart3d" /></Reveal>
+        <Reveal delay={150}>
+          <h1 className="headline mt-4 text-[2.6rem] md:text-7xl">Don&apos;t panic.<br />Your twin is real.</h1>
+        </Reveal>
+        <Reveal delay={300}><p className="mt-5 text-xl">Now let&apos;s actually find them.</p></Reveal>
+        <NextButton to="p2" />
+      </section>
 
-      <footer className="mt-20 text-center text-xs text-lime/40">
-        Fan-made. Not affiliated with any music streaming service.<br />
-        18+ only. Your contact info is only ever shown to a 100% match.
-      </footer>
+      {/* 2 — the big number */}
+      <section id="p2" className="panel" style={{ ["--accent" as string]: "#4cc6c9" }}>
+        <div className="edge-glow tl" /><div className="edge-glow br" />
+        <Reveal><p className="headline text-3xl md:text-4xl">{searching > 0 ? "Right now" : "You got"}</p></Reveal>
+        <Reveal delay={150}><p className="mega my-6">{searching > 0 ? searching.toLocaleString() : "1"}</p></Reveal>
+        <Reveal delay={300}>
+          <p className="headline text-3xl md:text-5xl">{searching > 0 ? "people searching" : "audio twin"}</p>
+          <p className="mx-auto mt-5 max-w-sm text-lg">
+            {searching > 0 ? "One of them could be yours." : "And zero ways to say hi. Until now."}
+          </p>
+        </Reveal>
+        <NextButton to="p3" />
+      </section>
+
+      {/* 3 — how it works */}
+      <section id="p3" className="panel" style={{ ["--accent" as string]: "#a3a0f5" }}>
+        <div className="edge-glow violet tl" /><div className="edge-glow violet br" />
+        <Reveal><h2 className="headline text-[2.4rem] md:text-6xl">Same card.<br />Different sides.</h2></Reveal>
+        <Reveal delay={120}><p className="mt-4 text-lg">Here&apos;s how we connect you.</p></Reveal>
+        <div className="mt-12 grid w-full max-w-3xl gap-4 md:grid-cols-3">
+          {[
+            ["01", "Copy your card", "Your twin's city, age, sign, listening time, join date."],
+            ["02", "Add how you connect", "The two artists, the count, the genre. Your twin sees the exact same screen."],
+            ["03", "Get the ping", "When their card points to you and yours points to them, you both get each other's contact."],
+          ].map(([n, t, d], i) => (
+            <Reveal key={n} delay={200 + i * 150}>
+              <div className="glass h-full p-6 text-left" style={{ borderColor: "rgba(163,160,245,.25)" }}>
+                <p className="headline text-4xl opacity-60">{n}</p>
+                <p className="headline mt-3 text-xl">{t}</p>
+                <p className="mt-2 text-sm opacity-80">{d}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <NextButton to="p4" />
+      </section>
+
+      {/* 4 — sign in / your card */}
+      <section id="p4" className="panel !justify-start" style={{ ["--accent" as string]: "#d4f56a" }}>
+        <Ripples side="top" />
+        <div className="mt-[18vh] w-full max-w-3xl">
+          <Reveal>
+            <h2 className="headline mb-3 text-[2.4rem] md:text-6xl">Find your twin</h2>
+            <p className="mb-10 text-lg text-lime/80">Takes two minutes. Have your recap open.</p>
+          </Reveal>
+          <Reveal delay={150}>
+            <div className="text-left">{!ready ? null : session ? <Dashboard session={session} /> : <SignIn />}</div>
+          </Reveal>
+        </div>
+        <footer className="mt-20 pb-10 text-center text-xs text-lime/40">
+          Fan-made. Not affiliated with any music streaming service.<br />
+          18+ only. Your contact info is only ever shown to a 100% match.
+        </footer>
+      </section>
     </main>
   );
 }
@@ -220,8 +257,7 @@ function Dashboard({ session }: { session: Session }) {
     <div className="space-y-10">
       {(newMatch || matches.length > 0) && (
         <section className="glass border-lime p-8 text-center">
-          <div className="flex justify-center"><TwinRing size="6rem" /></div>
-          <p className="display mt-6 text-sm font-semibold text-teal">
+                    <p className="display mt-6 text-sm font-semibold text-teal">
             {newMatch ? "It just happened." : "Found."}
           </p>
           <h2 className="display mt-1 text-4xl font-extrabold">You found your twin.</h2>

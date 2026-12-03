@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Unbounded, Instrument_Sans } from "next/font/google";
 import "./globals.css";
-import Landmass from "@/components/Landmass";
 
 const display = Unbounded({ variable: "--font-display", subsets: ["latin"], weight: ["600", "800"] });
 const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
@@ -16,7 +15,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full">
         <div className="aurora" aria-hidden><span className="a" /><span className="b" /><span className="c" /><span className="d" /></div>
-        <Landmass />
         <div className="relative z-10">{children}</div>
       </body>
     </html>
