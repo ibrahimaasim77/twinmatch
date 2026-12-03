@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -31,9 +32,22 @@ export default function Home() {
 
   const searching = count ?? 0;
 
+  // Returning user with a match: show a pill on the first screen that jumps to it.
+  const [matchCount, setMatchCount] = useState(0);
+  useEffect(() => {
+    if (!session) return;
+    supabase.rpc("my_matches").then(({ data }) => setMatchCount(Array.isArray(data) ? data.length : 0));
+  }, [session]);
+
   return (
     <main>
       <ScrollProgress />
+      {session && matchCount > 0 && (
+        <button onClick={() => document.getElementById("p4")?.scrollIntoView({ behavior: "smooth" })}
+          className="btn fixed left-1/2 top-5 z-40 -translate-x-1/2 shadow-lg">
+          You found your twin →
+        </button>
+      )}
 
       {/* 1 — hero */}
       <section className="panel" style={{ ["--accent" as string]: "#d4f56a" }}>
@@ -97,42 +111,99 @@ export default function Home() {
         </div>
         <footer className="mt-20 pb-10 text-center text-xs text-lime/40">
           Fan-made. Not affiliated with any music streaming service.<br />
-          18+ only. Your contact info is only ever shown to a 100% match.
+          18+ only. Your contact info is only ever shown to a 100% match.<br />
+          <Link href="/privacy" className="underline">Privacy</Link>
         </footer>
       </section>
     </main>
   );
 }
 
+// The code box only works once sign-in emails include the code (needs custom SMTP, see supabase/config.jsonc).
+const EMAIL_CODE = process.env.NEXT_PUBLIC_EMAIL_CODE === "1";
+
+// TikTok / Instagram / Facebook in-app browsers: the emailed link opens in Safari/Chrome instead.
+function useInAppBrowser() {
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() =>
+      setInApp(/TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|Snapchat/i.test(navigator.userAgent)));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return inApp;
+}
+
 function SignIn() {
+  const inApp = useInAppBrowser();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function submit(e: React.FormEvent) {
+  async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({
-      email, options: { emailRedirectTo: window.location.origin },
+      email: email.trim(), options: { emailRedirectTo: window.location.origin },
     });
+    setBusy(false);
     if (error) setError(error.message); else setSent(true);
   }
 
-  if (sent)
+  // Typing the code keeps people in the same browser (e.g. TikTok's in-app browser),
+  // where tapping the emailed link would open Safari instead.
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) setError("That code didn't work. Check it, or send a new one.");
+  }
+
+  if (sent && !EMAIL_CODE)
     return (
-      <div className="glass p-8 text-center">
+      <div className="glass mx-auto max-w-lg p-8 text-center">
         <p className="display text-2xl font-extrabold">Check your inbox.</p>
-        <p className="mt-2 text-lime/70">We sent a sign-in link to {email}.</p>
+        <p className="mt-2 text-lime/70">We sent a sign-in link to {email}. Open it on this device.</p>
+        <button type="button" onClick={() => setSent(false)} className="mt-4 text-xs text-lime/50 underline">
+          Use a different email
+        </button>
       </div>
     );
 
+  if (sent)
+    return (
+      <form onSubmit={verify} className="glass mx-auto max-w-lg p-6 text-center">
+        <p className="display text-2xl font-extrabold">Check your inbox.</p>
+        <p className="mt-2 text-lime/70">We sent a code to {email}. Type it here, or tap the link in the email.</p>
+        <input inputMode="numeric" autoComplete="one-time-code" required value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+          placeholder="12345678" className="input mt-5 text-center text-2xl tracking-[0.3em]" />
+        <button className="btn mt-4 w-full" disabled={busy || code.length < 6}>{busy ? "Checking…" : "Sign in"}</button>
+        {error && <p className="mt-3 text-sm text-coral">{error}</p>}
+        <button type="button" onClick={() => { setSent(false); setCode(""); setError(""); }}
+          className="mt-4 text-xs text-lime/50 underline">Use a different email / send a new code</button>
+      </form>
+    );
+
   return (
-    <form onSubmit={submit} className="glass mx-auto flex max-w-lg flex-col gap-3 p-6 sm:flex-row">
+    <div className="mx-auto max-w-lg">
+    {inApp && !EMAIL_CODE && (
+      <p className="mb-4 rounded-2xl bg-teal/15 p-4 text-center text-sm text-teal">
+        Opened from TikTok or Instagram? Tap <strong>•••</strong> and choose <strong>Open in browser</strong> first,
+        so the sign-in link brings you back here.
+      </p>
+    )}
+    <form onSubmit={sendCode} className="glass flex flex-col gap-3 p-6 sm:flex-row">
       <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
         placeholder="your email" className="input flex-1" />
-      <button className="btn">Start</button>
+      <button className="btn" disabled={busy}>{busy ? "Sending…" : "Start"}</button>
       {error && <p className="text-sm text-coral">{error}</p>}
     </form>
+    </div>
   );
 }
 
@@ -206,6 +277,7 @@ function Dashboard({ session }: { session: Session }) {
   const [status, setStatus] = useState("");
   const [matches, setMatches] = useState<Match[]>([]);
   const [newMatch, setNewMatch] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
 
   const loadMatches = useCallback(async () => {
     const { data } = await supabase.rpc("my_matches");
@@ -216,6 +288,7 @@ function Dashboard({ session }: { session: Session }) {
     supabase.from("profiles").select("display_name, contact, me, twin, shared").eq("user_id", userId).maybeSingle()
       .then(({ data }) => {
         if (!data) return;
+        setHasProfile(true);
         setDisplayName(data.display_name);
         setContact(data.contact);
         setMe(fromStored(data.me));
@@ -249,8 +322,10 @@ function Dashboard({ session }: { session: Session }) {
     });
     setSaving(false);
     if (error) return setStatus(error.message);
-    setStatus("You're in. We checked everyone, and we'll keep checking as new people join.");
+    setHasProfile(true);
+    setStatus("Saved. We checked everyone, and we'll keep checking as new people join.");
     loadMatches();
+    document.getElementById("p4")?.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
@@ -269,11 +344,14 @@ function Dashboard({ session }: { session: Session }) {
                   {m.city ? `${m.city}, ` : ""}{countryName(m.country)} · {Math.round(m.score * 100)}% match
                 </p>
                 <p className="mt-3 font-semibold text-white">Say hi → {m.contact}</p>
+                <ReportButton matchId={m.match_id} onDone={loadMatches} />
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      {hasProfile && matches.length === 0 && !newMatch && <Waiting />}
 
       <form onSubmit={save} className="space-y-6">
         <CardForm title="Your card says" subtitle="Copy it straight from your Audio Twin screen."
@@ -294,18 +372,98 @@ function Dashboard({ session }: { session: Session }) {
 
         <div className="flex flex-col items-center gap-3">
           <button className="btn display text-lg" disabled={saving}>
-            {saving ? "Searching…" : "Find my twin"}
+            {saving ? "Searching…" : hasProfile ? "Update my card" : "Find my twin"}
           </button>
           {status && <p className="text-center text-sm text-lime/70">{status}</p>}
-          {!matches.length && status.startsWith("You're in") && (
-            <p className="text-center text-sm text-lime/50">No twin yet. Keep this tab open or check back later.</p>
-          )}
         </div>
       </form>
 
-      <div className="text-center">
+      <div className="flex flex-col items-center gap-3 text-center">
         <button onClick={() => supabase.auth.signOut()} className="text-sm text-lime/40 underline">Sign out</button>
+        <DeleteAccount />
       </div>
+    </div>
+  );
+}
+
+function Waiting() {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    const url = window.location.origin;
+    const text = "Got an audio twin in your recap? Find them here:";
+    if (navigator.share) {
+      try { await navigator.share({ title: "TwinMatch", text, url }); } catch { /* cancelled */ }
+    } else {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setCopied(true);
+    }
+  }
+  return (
+    <section className="glass p-7 text-center">
+      <p className="display text-sm font-semibold text-teal">You&apos;re on the map</p>
+      <h3 className="display mt-1 text-3xl font-extrabold">Your twin hasn&apos;t landed yet.</h3>
+      <p className="mx-auto mt-3 max-w-md text-lime/75">
+        We check every new card against yours, forever. <strong>Bookmark this page and check back</strong>.
+        A match shows up right here the moment it happens.
+      </p>
+      <button onClick={share} className="btn mt-6">{copied ? "Link copied" : "Share so your twin sees it"}</button>
+    </section>
+  );
+}
+
+function ReportButton({ matchId, onDone }: { matchId: number; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit() {
+    setBusy(true);
+    setError("");
+    const { error } = await supabase.rpc("report_match", { p_match_id: matchId, p_reason: reason });
+    setBusy(false);
+    if (error) return setError("Couldn't send that. Try again.");
+    onDone();
+  }
+  if (!open)
+    return <button onClick={() => setOpen(true)} className="mt-3 text-xs text-lime/40 underline">Report &amp; block</button>;
+  return (
+    <div className="mt-4 space-y-2 text-left">
+      <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2}
+        placeholder="What happened? (optional)" className="input text-sm" />
+      <div className="flex gap-3">
+        <button onClick={submit} disabled={busy} className="rounded-full bg-coral px-4 py-2 text-sm font-bold text-ink">
+          {busy ? "Sending…" : "Report & block"}
+        </button>
+        <button onClick={() => setOpen(false)} className="text-sm text-lime/50">Cancel</button>
+      </div>
+      <p className="text-xs text-lime/40">They&apos;ll disappear from your matches and can never match with you again.</p>
+      {error && <p className="text-xs text-coral">{error}</p>}
+    </div>
+  );
+}
+
+function DeleteAccount() {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function del() {
+    setBusy(true);
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) { setBusy(false); return setError("Couldn't delete. Try again."); }
+    await supabase.auth.signOut();
+  }
+  if (!confirming)
+    return <button onClick={() => setConfirming(true)} className="text-xs text-lime/30 underline">Delete my profile</button>;
+  return (
+    <div className="glass max-w-sm p-5">
+      <p className="text-sm">This permanently deletes your card, contact info and matches. It can&apos;t be undone.</p>
+      <div className="mt-3 flex justify-center gap-3">
+        <button onClick={del} disabled={busy} className="rounded-full bg-coral px-4 py-2 text-sm font-bold text-ink">
+          {busy ? "Deleting…" : "Delete forever"}
+        </button>
+        <button onClick={() => setConfirming(false)} className="text-sm text-lime/50">Keep it</button>
+      </div>
+      {error && <p className="mt-2 text-xs text-coral">{error}</p>}
     </div>
   );
 }

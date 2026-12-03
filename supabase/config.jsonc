@@ -282,12 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
+      // Needs custom SMTP (e.g. Resend): free-tier projects on the default email provider can't change templates.
+      // Then uncomment, `supabase config push`, and set NEXT_PUBLIC_EMAIL_CODE=1 on Vercel to show the code box.
+      // Sign-in emails include the code (for in-app browsers like TikTok's) and the link.
       // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
+      // "magic_link": {
+      // "subject": "Your TwinMatch code",
+      // "content_path": "./supabase/templates/magic_link.html"
+      // },
+      // "confirmation": {
+      // "subject": "Your TwinMatch code",
+      // "content_path": "./supabase/templates/confirmation.html"
+      // }
       // },
 
       // Uncomment to customize notification email template
